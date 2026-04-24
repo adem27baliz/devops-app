@@ -1,0 +1,36 @@
+---
+- name: Deploy app to Kubernetes
+  hosts: local
+  become: false
+
+  vars:
+    image_name: "devops-app"
+    image_tag: "latest"
+    namespace: "devops-app"
+    k8s_manifests_path: "../k8s"
+
+  tasks:
+
+    - name: Create namespace if not exists
+      shell: kubectl get namespace {{ namespace }} || kubectl create namespace {{ namespace }}
+
+    - name: Apply Kubernetes deployment
+      shell: >
+        kubectl apply -f {{ k8s_manifests_path }}/deployment.yaml -n {{ namespace }}
+
+    - name: Apply Kubernetes service
+      shell: >
+        kubectl apply -f {{ k8s_manifests_path }}/service.yaml -n {{ namespace }}
+
+    - name: Apply Kubernetes ingress
+      shell: >
+        kubectl apply -f {{ k8s_manifests_path }}/ingress.yaml -n {{ namespace }}
+
+    - name: Update image tag
+      shell: >
+        kubectl set image deployment/devops-app
+        devops-app={{ image_name }}:{{ image_tag }}
+        -n {{ namespace }}
+
+    - name: Wait for rollout
+      shell: kubectl rollout status deployment/devops-app -n {{ namespace }} --timeout=60s
